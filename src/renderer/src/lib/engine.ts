@@ -89,13 +89,60 @@ function syncPaused(): void {
 
 let raf = 0;
 let last = 0;
+/** Video's waarvan play() nog loopt: niet opnieuw starten of verzetten. */
+const starting = new Set<number>();
+/** Na een harde correctie even met rust laten zodat de video op gang komt. */
+const graceUntil = new Map<number, number>();
+/** Sinds wanneer de klok wacht op een video die (nog) niet loopt. */
+let stallSince = 0;
+const MAX_HOLD_MS = 1200;
+
+function startVideo(index: number, el: HTMLVideoElement): void {
+  if (starting.has(index)) return;
+  starting.add(index);
+  const done = () => starting.delete(index);
+  // iPad weigert geluid buiten een tik om: dan zonder geluid afspelen.
+  const fail = (e: unknown) => {
+    done();
+    if ((e as Error)?.name === "NotAllowedError" && !el.muted) {
+      el.muted = true;
+      useStore.getState().set({ status: "Geluid geblokkeerd door de browser; video speelt zonder geluid." });
+    }
+  };
+  try {
+    const p = el.play();
+    if (p) p.then(done, fail);
+    else done();
+  } catch {
+    done();
+  }
+}
+
+/** Een video in beeld die nog aan het zoeken/starten/bufferen is. */
+function waiting(cam: Camera, el: HTMLVideoElement, t: number): boolean {
+  if (!target(cam, t).inRange) return false;
+  return starting.has(cam.index) || el.seeking || (el.readyState < 3 && !el.ended);
+}
 
 function tick(now: number): void {
   const s = useStore.getState();
   if (!s.playing) return;
   const { end } = timelineBounds(s.cameras);
   const stop = s.markerOut ?? end;
-  let t = s.time + ((now - last) / 1000) * s.speed;
+
+  // Klok even vasthouden zolang een video nog niet loopt (iPad start traag).
+  // Anders loopt de klok weg, wordt de video teruggezet, moet hij opnieuw
+  // starten, loopt weer achter... en komt hij nooit op gang.
+  let stalled = false;
+  for (const cam of s.cameras) {
+    const el = videos.get(cam.index);
+    if (el && cam.ready && cam.index !== s.solo && waiting(cam, el, s.time)) stalled = true;
+  }
+  if (stalled && !stallSince) stallSince = now;
+  if (!stalled) stallSince = 0;
+  const hold = stalled && now - stallSince < MAX_HOLD_MS;
+
+  let t = hold ? s.time : s.time + ((now - last) / 1000) * s.speed;
   last = now;
   if (t >= stop) {
     if (s.loop) {
@@ -109,7 +156,7 @@ function tick(now: number): void {
       s.set({ playing: false, time: stop });
       return;
     }
-  } else {
+  } else if (t !== s.time) {
     s.setTime(t);
   }
 
@@ -122,9 +169,14 @@ function tick(now: number): void {
       seek(cam.index, el, time);
       continue;
     }
+    // Bezig met starten of zoeken: niet ingrijpen, dat maakt het alleen erger.
+    if (starting.has(cam.index) || el.seeking) continue;
     const err = el.currentTime - time;
-    if (Math.abs(err) > (WEBKIT ? 0.3 : 0.25) || (el.paused && Math.abs(err) > 0.02)) {
+    if (Math.abs(err) > (WEBKIT ? 0.4 : 0.25) && now >= (graceUntil.get(cam.index) ?? 0)) {
       seek(cam.index, el, time);
+      graceUntil.set(cam.index, now + (WEBKIT ? 1500 : 400));
+      corrections.set(cam.index, 1);
+      continue;
     }
     // Snelheid alleen in vaste stappen bijstellen, en pas buiten een marge van
     // 40 ms: elke wijziging kost de browser moeite (Safari/iPad hapert ervan).
@@ -138,7 +190,7 @@ function tick(now: number): void {
     }
     const rate = Math.max(0.0625, s.speed * factor);
     if (Math.abs(el.playbackRate - rate) > 0.001) el.playbackRate = rate;
-    if (el.paused && !el.seeking) void el.play().catch(() => {});
+    if (el.paused) startVideo(cam.index, el);
   }
   raf = requestAnimationFrame(tick);
 }
@@ -153,6 +205,18 @@ function startPlayback(): void {
     syncPaused();
   }
   last = performance.now();
+  stallSince = 0;
+  graceUntil.clear();
+  // Direct (binnen de tik/klik) starten: iPad staat play() met geluid alleen
+  // toe vanuit een gebruikersactie, niet later vanuit de animatielus.
+  const now = useStore.getState();
+  for (const cam of now.cameras) {
+    const el = videos.get(cam.index);
+    if (!el || !cam.ready || cam.index === now.solo || el.seeking || el.readyState === 0) continue;
+    if (!target(cam, now.time).inRange) continue;
+    el.playbackRate = Math.max(0.0625, now.speed);
+    if (el.paused) startVideo(cam.index, el);
+  }
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(tick);
 }
