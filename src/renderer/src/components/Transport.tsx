@@ -122,10 +122,16 @@ export function Transport() {
           </>
         )}
       </div>
-        <div className="frame-counter" title={ref ? `Frames t.o.v. het syncpunt (${ref.name}, ${formatFps(ref.fps)} fps)` : ""}>
+        <div
+          className="frame-counter"
+          title={ref ? `Frame van de tijdlijn (${ref.name}, ${formatFps(ref.fps)} fps). Frame 0 = begin van de tijdlijn.` : ""}
+        >
           <span className="fc-label">Frame</span>
-          <span className="fc-value">{ref ? fmtFrame(Math.round(time * ref.fps)) : "–"}</span>
-          {ref && <span className="fc-total">{fmtFrame(Math.round(start * ref.fps))} … {fmtFrame(Math.round(end * ref.fps))}</span>}
+          <span className="fc-value">
+            {ref ? Math.round((time - start) * ref.fps) : "–"}
+            {ref && <small> / {Math.round((end - start) * ref.fps)}</small>}
+          </span>
+          {ref && <span className="fc-total">sync {fmtFrame(Math.round(time * ref.fps))}</span>}
         </div>
       </div>
 
