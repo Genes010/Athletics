@@ -46,10 +46,14 @@ handmatig aan te passen. Frame 0 is het eerste beeld.
   *Doorzichtig*, *Rood / cyaan* (gelijk = grijs, verschil kleurt op),
   *Verschil*, *Oplichten* en *Schuif* (links A, rechts B). Sleep om B te
   verplaatsen en scroll om B te schalen, zodat de beelden op elkaar passen.
+  Kies bij *Bijstellen* camera A of B en verschuif die per pixel met de
+  pijlknoppen of **Alt + pijltjes** (Shift = 10 px), of pas de grootte per 1% aan.
 - Zoomen (scrollen) en verschuiven per camera.
 - Tekenen: lijn (met hoek t.o.v. horizontaal), **hoek meten** (3 klikken),
   pijl, cirkel, vrije lijn. Ctrl+Z = ongedaan.
-- Markers met naam en tijdsverschil tot de vorige.
+- **Per clip syncen**: in de kop van elke camera −1 / +1 frame, zonder dat de
+  tijdlijn verspringt (ook in de overlap).
+- Markers (M) met naam en tijdsverschil; lijst via de knop *Markers*.
 - 📷 Snapshot: huidig frame + tekeningen als PNG op volle resolutie.
 - **Analyse opslaan/openen** (`.mca.json`): sync, fps, markers en tekeningen.
   Na openen de video's opnieuw kiezen — ze worden op bestandsnaam gekoppeld.

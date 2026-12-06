@@ -147,12 +147,16 @@ export function setSyncTime(i: number, syncTime: number, method: SyncMethod = "h
   get().updateCamera(i, { syncTime: Math.max(0, Math.min(max, syncTime)), method });
 }
 
-/** Syncframe ±n frames verschuiven (blijft daarna handmatig). */
-export function nudgeSync(i: number, frames: number): void {
+/**
+ * Syncframe ±n frames verschuiven (blijft daarna handmatig).
+ * +1 = deze camera toont op hetzelfde tijdstip één frame later beeld.
+ */
+export function nudgeSync(i: number, frames: number, toSyncPoint = true): void {
   const cam = get().cameras[i];
   const k = Math.round(cam.syncTime * cam.fps) + frames;
   setSyncTime(i, k / cam.fps);
-  seekTo(0);
+  if (toSyncPoint) seekTo(0);
+  else get().set({ playing: false });
 }
 
 /** Het beeld dat deze camera nu toont wordt het syncmoment. */
@@ -227,6 +231,30 @@ export async function detectAll(kind: "flits" | "klap"): Promise<void> {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Overlap: clip verschuiven                                                  */
+/* -------------------------------------------------------------------------- */
+
+/** Camera die in de overlap verschoven wordt. */
+export function overlayMoving(): number {
+  const { overlay } = get();
+  return overlay.move === "a" ? overlay.a : overlay.b;
+}
+
+export function setAlign(i: number, patch: Partial<Camera["align"]>): void {
+  const cam = get().cameras[i];
+  get().updateCamera(i, { align: { ...cam.align, ...patch } });
+}
+
+/** Verschuif de gekozen clip in de overlap met een aantal beeldpixels. */
+export function nudgeAlign(px: number, py: number): void {
+  const s = get();
+  const base = s.cameras[s.overlay.a];
+  const i = overlayMoving();
+  const { dx, dy } = s.cameras[i].align;
+  setAlign(i, { dx: dx + px / base.width, dy: dy + py / base.height });
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Opslaan / openen                                                          */
 /* -------------------------------------------------------------------------- */
 
@@ -244,6 +272,7 @@ interface SessionFile {
     clap: Camera["clap"];
     clapDistance: number;
     drawings: Drawing[];
+    align?: Camera["align"];
   }>;
   markers: Marker[];
   markerIn: number | null;
@@ -267,6 +296,7 @@ export function sessionJson(): string {
       clap: c.clap,
       clapDistance: c.clapDistance,
       drawings: c.drawings,
+      align: c.align,
     })),
     markers: s.markers,
     markerIn: s.markerIn,
@@ -297,6 +327,7 @@ export function applySession(json: string): void {
       clap: d.clap,
       clapDistance: d.clapDistance,
       drawings: d.drawings ?? [],
+      align: d.align ?? base.align,
     };
   });
   s.set({

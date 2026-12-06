@@ -66,12 +66,10 @@ export function Transport() {
         </button>
 
         <div className="clock">
-          <span className="clock-time">{fmtTime(time)} s</span>
-          {ref && (
-            <span className="clock-frame">
-              {ref.name} · frame {cameraFrame(ref, time)}
-            </span>
-          )}
+          <span className="clock-time">Frame {ref ? Math.round((time - start) * ref.fps) : "–"}</span>
+          <span className="clock-frame">
+            {fmtTime(time)} s{ref ? ` · ${ref.name} beeld ${cameraFrame(ref, time)}` : ""}
+          </span>
         </div>
 
         <span className="spacer" />

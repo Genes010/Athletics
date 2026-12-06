@@ -15,11 +15,17 @@ export interface OverlaySettings {
   b: number; // bovenste camera
   blend: Blend;
   amount: number; // 0..1: doorzichtigheid of schuifpositie
-  /** Verplaatsing (fractie van het beeld) en schaal van camera B om beelden te laten passen. */
+  /** Welke camera je verschuift met slepen, scrollen en de pijlknoppen. */
+  move: "a" | "b";
+}
+
+/** Positie-correctie van een clip in de overlap (fractie van het beeld) en schaal. */
+export interface Align {
   dx: number;
   dy: number;
   scale: number;
 }
+export const NO_ALIGN: Align = { dx: 0, dy: 0, scale: 1 };
 
 export interface Pt {
   x: number; // in videopixels
@@ -60,6 +66,7 @@ export interface Camera {
   clapDistance: number;
   detecting: string | null;
   drawings: Drawing[];
+  align: Align;
 }
 
 export interface Marker {
@@ -92,6 +99,7 @@ function emptyCamera(index: number): Camera {
     clapDistance: 0,
     detecting: null,
     drawings: [],
+    align: NO_ALIGN,
   };
 }
 
@@ -118,6 +126,7 @@ interface State {
   tool: Tool;
   color: string;
   syncOpen: boolean;
+  markersOpen: boolean;
   searchFrom: number;
   searchTo: number;
   status: string;
@@ -141,12 +150,13 @@ export const useStore = create<State>((set) => ({
   loop: false,
   markers: [],
   layout: "raster",
-  overlay: { a: 0, b: 1, blend: "transparant", amount: 0.5, dx: 0, dy: 0, scale: 1 },
+  overlay: { a: 0, b: 1, blend: "transparant", amount: 0.5, move: "b" },
   focus: 0,
   audioCam: 0,
   tool: "pan",
   color: COLORS[0],
   syncOpen: false,
+  markersOpen: false,
   searchFrom: 0,
   searchTo: 30,
   status: "",

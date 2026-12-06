@@ -52,7 +52,8 @@ input[type="number"], input:not([type]) {
 .swatch.on { border-color: #fff; }
 
 /* Werkvlak */
-.workspace { display: grid; grid-template-columns: 1fr 360px; min-height: 0; }
+.workspace.with-side { grid-template-columns: 1fr 360px; }
+.workspace { display: grid; grid-template-columns: 1fr; min-height: 0; }
 .cams { min-height: 0; min-width: 0; padding: 8px; gap: 8px; display: grid; }
 /* Raster past zich aan het aantal camera's met video aan */
 .layout-raster.n1 { grid-template-columns: 1fr; }
@@ -183,7 +184,7 @@ input[type="number"], input:not([type]) {
 .overlap-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #070908; display: flex; align-items: center; justify-content: center; cursor: move; touch-action: none; isolation: isolate; }
 .ov-box { position: relative; flex: none; isolation: isolate; }
 .ov-box video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
-.ov-box .ov-b { transform-origin: center center; }
+.ov-box video { transform-origin: center center; }
 .wipe-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px #000; pointer-events: none; }
 .ov-badge-a { left: 6px; bottom: 6px; border-left: 3px solid #ff5a5a; }
 .ov-badge-b { left: auto; right: 6px; bottom: 6px; border-left: 3px solid #4fe3ff; }
@@ -192,3 +193,12 @@ input[type="number"], input:not([type]) {
 
 .add-cam { border-style: dashed; }
 .add-cam .muted { font-size: 12px; margin-left: 2px; }
+
+/* Per clip syncen vanuit de tegel */
+.nudge { display: flex; align-items: center; gap: 2px; margin-right: 4px; font-size: 11px; color: var(--muted); }
+.nudge button { padding: 1px 6px; font-size: 12px; }
+.overlap-bar.second { padding-top: 4px; padding-bottom: 4px; font-size: 13px; }
+.overlap-bar.second button { padding: 2px 8px; }
+.group-label { color: var(--muted); margin-left: 8px; font-size: 12px; }
+.arrows { display: flex; gap: 2px; }
+.num { font-variant-numeric: tabular-nums; min-width: 38px; text-align: center; }

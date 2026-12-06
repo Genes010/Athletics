@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { cameraFrame, useStore, type Blend, type Camera, type OverlaySettings } from "../store";
+import { cameraFrame, NO_ALIGN, useStore, type Blend, type Camera, type OverlaySettings } from "../store";
+import { nudgeAlign, nudgeSync, setAlign } from "../lib/actions";
 import { registerVideo, refreshVideos } from "../lib/engine";
 import { useSize } from "../lib/useSize";
 
@@ -44,6 +45,7 @@ export function OverlayView() {
   const camA = cameras[ov.a];
   const camB = cameras[ov.b];
   if (!camA?.ready || !camB?.ready || ov.a === ov.b) return null;
+  const moving = ov.move === "a" ? camA : camB;
 
   return (
     <section className="overlap">
@@ -93,9 +95,45 @@ export function OverlayView() {
           </label>
         )}
         <span className="spacer" />
-        {(ov.dx !== 0 || ov.dy !== 0 || ov.scale !== 1) && (
-          <button onClick={() => setOv({ dx: 0, dy: 0, scale: 1 })} title="Verschuiving en schaal van B terugzetten">
-            B uitlijnen resetten
+      </div>
+      <div className="overlap-bar second">
+        <span className="muted">Bijstellen:</span>
+        <div className="btn-group">
+          <button className={ov.move === "a" ? "on" : ""} onClick={() => setOv({ move: "a" })} title="Camera A bijstellen">
+            <span className="swatch-dot a" /> A
+          </button>
+          <button className={ov.move === "b" ? "on" : ""} onClick={() => setOv({ move: "b" })} title="Camera B bijstellen">
+            <span className="swatch-dot b" /> B
+          </button>
+        </div>
+        <span className="group-label">Sync</span>
+        <button onClick={() => nudgeSync(moving.index, -1, false)} title="Clip 1 frame terug">
+          −1
+        </button>
+        <button onClick={() => nudgeSync(moving.index, 1, false)} title="Clip 1 frame vooruit">
+          +1
+        </button>
+        <span className="group-label">Positie</span>
+        <div className="arrows" title="Clip per pixel verschuiven (Alt + pijltjes; Shift = 10 px)">
+          <button onClick={(e) => nudgeAlign(e.shiftKey ? -10 : -1, 0)}>←</button>
+          <button onClick={(e) => nudgeAlign(0, e.shiftKey ? -10 : -1)}>↑</button>
+          <button onClick={(e) => nudgeAlign(0, e.shiftKey ? 10 : 1)}>↓</button>
+          <button onClick={(e) => nudgeAlign(e.shiftKey ? 10 : 1, 0)}>→</button>
+        </div>
+        <span className="group-label">Grootte</span>
+        <button onClick={() => setAlign(moving.index, { scale: moving.align.scale / 1.01 })} title="1% kleiner">
+          −
+        </button>
+        <span className="num">{Math.round(moving.align.scale * 100)}%</span>
+        <button onClick={() => setAlign(moving.index, { scale: moving.align.scale * 1.01 })} title="1% groter">
+          +
+        </button>
+        <span className="num muted">
+          {Math.round(moving.align.dx * camA.width)}, {Math.round(moving.align.dy * camA.height)} px
+        </span>
+        {(moving.align.dx !== 0 || moving.align.dy !== 0 || moving.align.scale !== 1) && (
+          <button onClick={() => setAlign(moving.index, NO_ALIGN)} title="Positie en grootte van deze clip terugzetten">
+            Reset
           </button>
         )}
       </div>
@@ -115,7 +153,8 @@ function OverlayStage(props: {
   const [stageRef, stage] = useSize<HTMLDivElement>();
   const refA = useRef<HTMLVideoElement>(null);
   const refB = useRef<HTMLVideoElement>(null);
-  const drag = useRef<{ x: number; y: number; dx: number; dy: number; mode: "b" | "wipe" } | null>(null);
+  const drag = useRef<{ x: number; y: number; dx: number; dy: number; mode: "move" | "wipe" } | null>(null);
+  const moving = ov.move === "a" ? camA : camB;
 
   useEffect(() => {
     registerVideo(camA.index, refA.current);
@@ -136,10 +175,9 @@ function OverlayStage(props: {
     bw = bh * ar;
   }
 
-  const styleB: React.CSSProperties = {
-    transform: `translate(${ov.dx * 100}%, ${ov.dy * 100}%) scale(${ov.scale})`,
-  };
-  const styleA: React.CSSProperties = {};
+  const place = (al: Camera["align"]) => `translate(${al.dx * 100}%, ${al.dy * 100}%) scale(${al.scale})`;
+  const styleB: React.CSSProperties = { transform: place(camB.align) };
+  const styleA: React.CSSProperties = { transform: place(camA.align) };
   switch (ov.blend) {
     case "transparant":
       styleB.opacity = ov.amount;
@@ -168,7 +206,13 @@ function OverlayStage(props: {
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     (e.target as Element).setPointerCapture(e.pointerId);
-    drag.current = { x: e.clientX, y: e.clientY, dx: ov.dx, dy: ov.dy, mode: ov.blend === "schuif" && !e.shiftKey ? "wipe" : "b" };
+    drag.current = {
+      x: e.clientX,
+      y: e.clientY,
+      dx: moving.align.dx,
+      dy: moving.align.dy,
+      mode: ov.blend === "schuif" && !e.shiftKey ? "wipe" : "move",
+    };
     if (drag.current.mode === "wipe") moveWipe(e.clientX);
   };
   const moveWipe = (clientX: number) => {
@@ -179,10 +223,10 @@ function OverlayStage(props: {
     const d = drag.current;
     if (!d) return;
     if (d.mode === "wipe") return moveWipe(e.clientX);
-    setOv({ dx: d.dx + (e.clientX - d.x) / bw, dy: d.dy + (e.clientY - d.y) / bh });
+    setAlign(moving.index, { dx: d.dx + (e.clientX - d.x) / bw, dy: d.dy + (e.clientY - d.y) / bh });
   };
   const onWheel = (e: React.WheelEvent) => {
-    setOv({ scale: Math.max(0.2, Math.min(5, ov.scale * Math.exp(-e.deltaY * 0.001))) });
+    setAlign(moving.index, { scale: Math.max(0.2, Math.min(5, moving.align.scale * Math.exp(-e.deltaY * 0.001))) });
   };
 
   return (
@@ -214,7 +258,7 @@ function OverlayStage(props: {
         B · {camB.name} · F {cameraFrame(camB, time)}
       </div>
       <div className="ov-hint">
-        {ov.blend === "schuif" ? "Sleep om te schuiven · Shift+slepen verplaatst B" : "Sleep om B te verplaatsen"} · scroll schaalt B
+        {ov.blend === "schuif" ? `Sleep om te schuiven · Shift+slepen verplaatst ${ov.move.toUpperCase()}` : `Sleep om ${ov.move.toUpperCase()} te verplaatsen`} · scroll = grootte · Alt+pijltjes = per pixel
       </div>
     </div>
   );

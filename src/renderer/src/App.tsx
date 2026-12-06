@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useStore, type Tool } from "./store";
 import { initEngine } from "./lib/engine";
-import { addMarker, loadFiles, seekTo, setMarkerIn, setMarkerOut, stepFrames, togglePlay } from "./lib/actions";
+import { addMarker, loadFiles, nudgeAlign, seekTo, setMarkerIn, setMarkerOut, stepFrames, togglePlay } from "./lib/actions";
 import { Toolbar } from "./components/Toolbar";
 import { CameraTile } from "./components/CameraTile";
 import { Transport } from "./components/Transport";
@@ -16,6 +16,7 @@ export function App() {
   const layout = useStore((s) => s.layout);
   const focus = useStore((s) => s.focus);
   const syncOpen = useStore((s) => s.syncOpen);
+  const markersOpen = useStore((s) => s.markersOpen);
   const status = useStore((s) => s.status);
 
   useEffect(() => initEngine(), []);
@@ -29,6 +30,12 @@ export function App() {
       if (e.code === "Space") {
         e.preventDefault();
         if (!e.repeat) togglePlay();
+      } else if (e.altKey && s.layout === "overlap" && e.key.startsWith("Arrow")) {
+        // Alt+pijltjes: clip in de overlap per pixel verschuiven (Shift = 10)
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (dir) nudgeAlign(dir[0] * step, dir[1] * step);
       } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         stepFrames((e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 10 : 1));
@@ -77,7 +84,7 @@ export function App() {
   return (
     <div className="app">
       <Toolbar />
-      <div className="workspace">
+      <div className={`workspace${syncOpen || markersOpen ? " with-side" : ""}`}>
         <main className={`cams layout-${layout} n${visible.length}`}>
           {layout === "raster" && visible.map((c) => <CameraTile key={c.index} cam={c} />)}
           {layout === "focus" && (
@@ -95,7 +102,7 @@ export function App() {
           {layout === "enkel" && <CameraTile cam={main} />}
           {layout === "overlap" && <OverlayView />}
         </main>
-        {syncOpen ? <SyncPanel /> : <MarkerPanel />}
+        {syncOpen ? <SyncPanel /> : markersOpen ? <MarkerPanel /> : null}
       </div>
       <Transport />
       {status && (

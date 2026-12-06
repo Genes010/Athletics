@@ -23,6 +23,8 @@ export function Toolbar() {
   const color = useStore((s) => s.color);
   const layout = useStore((s) => s.layout);
   const syncOpen = useStore((s) => s.syncOpen);
+  const markersOpen = useStore((s) => s.markersOpen);
+  const markerCount = useStore((s) => s.markers.length);
   const set = useStore((s) => s.set);
   const fileRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLInputElement>(null);
@@ -70,7 +72,7 @@ export function Toolbar() {
           e.target.value = "";
         }}
       />
-      <button className={syncOpen ? "on" : ""} onClick={() => set({ syncOpen: !syncOpen })}>
+      <button className={syncOpen ? "on" : ""} onClick={() => set({ syncOpen: !syncOpen, markersOpen: false })}>
         ⚡ Synchroniseren
       </button>
 
@@ -101,7 +103,20 @@ export function Toolbar() {
         ))}
       </div>
 
+      <button
+        className={markersOpen && !syncOpen ? "on" : ""}
+        onClick={() => set({ markersOpen: !(markersOpen && !syncOpen), syncOpen: false })}
+        title="Lijst met markers tonen/verbergen"
+      >
+        Markers{markerCount ? ` (${markerCount})` : ""}
+      </button>
       <span className="spacer" />
+      <button
+        className="icon"
+        title={"Sneltoetsen:\nSpatie  afspelen / pauze\n← →  1 frame (Shift: 10)\nHome  naar syncpunt\nI / O  begin / eind\nM  marker\n1–5 / Esc  camera groot / raster\nV L A R C P  gereedschap\nCtrl+Z  tekening ongedaan\nScroll  zoomen\nAlt + pijltjes  clip verschuiven (overlap)"}
+      >
+        ⌨
+      </button>
       <button onClick={() => void openSession()}>Analyse openen</button>
       <button onClick={() => void saveSession()}>Opslaan</button>
     </header>

@@ -18,11 +18,13 @@ export function MarkerPanel() {
         <button disabled={!hasVideo} onClick={() => addMarker()}>
           + Marker (M)
         </button>
+        <button className="icon" onClick={() => set({ markersOpen: false })} title="Sluiten">
+          ✕
+        </button>
       </div>
       {markers.length === 0 && (
         <p className="hint">
-          Zet markers bij belangrijke momenten (afzet, landing, finish). Klik om terug te springen; het verschil met het
-          vorige moment staat erbij.
+          Nog geen markers. Druk op M bij een belangrijk moment (afzet, landing, finish).
         </p>
       )}
       <ol className="marker-list">
@@ -44,29 +46,6 @@ export function MarkerPanel() {
         })}
       </ol>
 
-      <h3>Sneltoetsen</h3>
-      <dl className="keys">
-        <dt>Spatie</dt>
-        <dd>Afspelen / pauze</dd>
-        <dt>← →</dt>
-        <dd>1 frame (Shift: 10)</dd>
-        <dt>Home</dt>
-        <dd>Naar syncpunt</dd>
-        <dt>I / O</dt>
-        <dd>Begin / eind</dd>
-        <dt>M</dt>
-        <dd>Marker</dd>
-        <dt>1–5</dt>
-        <dd>Camera groot</dd>
-        <dt>Esc</dt>
-        <dd>Terug naar raster</dd>
-        <dt>V L A R C P</dt>
-        <dd>Gereedschap</dd>
-        <dt>Ctrl+Z</dt>
-        <dd>Tekening ongedaan</dd>
-        <dt>Scroll</dt>
-        <dd>Zoomen in beeld</dd>
-      </dl>
     </aside>
   );
 }

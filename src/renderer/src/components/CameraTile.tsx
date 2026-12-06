@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cameraFrame, uid, useStore, type Camera, type Drawing, type Pt } from "../store";
 import { registerVideo, refreshVideos } from "../lib/engine";
-import { loadFiles, loadIntoSlot, removeCamera } from "../lib/actions";
+import { loadFiles, loadIntoSlot, nudgeSync, removeCamera } from "../lib/actions";
 import { DrawingShape } from "./Drawings";
 import { useSize } from "../lib/useSize";
 
@@ -167,6 +167,15 @@ export function CameraTile({ cam }: { cam: Camera }) {
         <span className="spacer" />
         {cam.ready && (
           <>
+            <span className="nudge" title="Sync van deze clip per frame bijstellen">
+              <button onClick={() => nudgeSync(cam.index, -1, false)} title="Clip 1 frame terug: toont op hetzelfde moment het vorige beeld">
+                −1
+              </button>
+              <span>sync</span>
+              <button onClick={() => nudgeSync(cam.index, 1, false)} title="Clip 1 frame vooruit: toont op hetzelfde moment het volgende beeld">
+                +1
+              </button>
+            </span>
             <button
               className={`icon${audioCam === cam.index ? " on" : ""}`}
               title="Geluid van deze camera"
