@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cameraFrame, uid, useStore, type Camera, type Drawing, type Pt } from "../store";
 import { registerVideo, refreshVideos } from "../lib/engine";
-import { loadIntoSlot, removeCamera } from "../lib/actions";
+import { loadFiles, loadIntoSlot, removeCamera } from "../lib/actions";
 import { DrawingShape } from "./Drawings";
 import { useSize } from "../lib/useSize";
 
@@ -209,9 +209,11 @@ export function CameraTile({ cam }: { cam: Camera }) {
           type="file"
           accept="video/*,.mp4,.mov,.m4v,.webm,.mkv"
           hidden
+          multiple={!cam.file && !cam.fileName}
           onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) loadIntoSlot(cam.index, f);
+            const files = Array.from(e.target.files ?? []);
+            if (files.length > 1) loadFiles(files);
+            else if (files[0]) loadIntoSlot(cam.index, files[0]);
             e.target.value = "";
           }}
         />
@@ -229,8 +231,8 @@ export function CameraTile({ cam }: { cam: Camera }) {
       >
         {!cam.file && (
           <button className="empty" onClick={() => fileRef.current?.click()}>
-            <strong>{cam.fileName ? `Open ${cam.fileName}` : "Video openen"}</strong>
-            <span>of sleep een bestand hierheen</span>
+            <strong>{cam.fileName ? `Open ${cam.fileName}` : "Video's openen"}</strong>
+            <span>{cam.fileName ? "of sleep het bestand hierheen" : "1 tot 5 camera's — of sleep ze hierheen"}</span>
           </button>
         )}
         {cam.url && (

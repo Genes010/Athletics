@@ -68,14 +68,17 @@ export function App() {
   }, []);
 
   const main = cameras[focus];
+  // Alleen camera's met een video tonen; zonder video's één leeg vak om te beginnen.
+  const used = cameras.filter((c) => c.file || c.fileName);
+  const visible = used.length ? used : [cameras[0]];
   const others = cameras.filter((c) => c.index !== focus && (c.file || c.fileName));
 
   return (
     <div className="app">
       <Toolbar />
       <div className="workspace">
-        <main className={`cams layout-${layout}`}>
-          {layout === "raster" && cameras.map((c) => <CameraTile key={c.index} cam={c} />)}
+        <main className={`cams layout-${layout} n${visible.length}`}>
+          {layout === "raster" && visible.map((c) => <CameraTile key={c.index} cam={c} />)}
           {layout === "focus" && (
             <>
               <div className="focus-main">

@@ -54,9 +54,17 @@ input[type="number"], input:not([type]) {
 /* Werkvlak */
 .workspace { display: grid; grid-template-columns: 1fr 360px; min-height: 0; }
 .cams { min-height: 0; min-width: 0; padding: 8px; gap: 8px; display: grid; }
-.layout-raster { grid-template-columns: repeat(6, 1fr); grid-template-rows: 1fr 1fr; }
-.layout-raster > .tile:nth-child(-n + 3) { grid-column: span 2; }
-.layout-raster > .tile:nth-child(n + 4) { grid-column: span 3; }
+/* Raster past zich aan het aantal camera's met video aan */
+.layout-raster.n1 { grid-template-columns: 1fr; }
+.layout-raster.n2 { grid-template-columns: 1fr 1fr; }
+.layout-raster.n3 { grid-template-columns: repeat(3, 1fr); }
+.layout-raster.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.layout-raster.n5 { grid-template-columns: repeat(6, 1fr); grid-template-rows: 1fr 1fr; }
+.layout-raster.n5 > .tile:nth-child(-n + 3) { grid-column: span 2; }
+.layout-raster.n5 > .tile:nth-child(n + 4) { grid-column: span 3; }
+@media (max-width: 1300px) {
+  .layout-raster.n3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+}
 .layout-focus { grid-template-columns: 1fr 260px; }
 .focus-main { min-height: 0; display: grid; }
 .focus-strip { display: grid; gap: 8px; grid-auto-rows: minmax(0, 1fr); min-height: 0; }
