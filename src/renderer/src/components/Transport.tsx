@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { formatFps } from "./CameraTile";
 import { cameraFrame, fmtTime, timelineBounds, useStore } from "../store";
 import {
   addMarker,
@@ -85,6 +86,7 @@ export function Transport() {
         </div>
       </div>
 
+      <div className="timeline-row">
       <div
         className={`track${disabled ? " disabled" : ""}`}
         ref={trackRef}
@@ -120,6 +122,12 @@ export function Transport() {
           </>
         )}
       </div>
+        <div className="frame-counter" title={ref ? `Frames t.o.v. het syncpunt (${ref.name}, ${formatFps(ref.fps)} fps)` : ""}>
+          <span className="fc-label">Frame</span>
+          <span className="fc-value">{ref ? fmtFrame(Math.round(time * ref.fps)) : "–"}</span>
+          {ref && <span className="fc-total">{fmtFrame(Math.round(start * ref.fps))} … {fmtFrame(Math.round(end * ref.fps))}</span>}
+        </div>
+      </div>
 
       <div className="transport-row small">
         <button disabled={disabled} onClick={setMarkerIn} title="Begin zetten (I)">
@@ -153,4 +161,8 @@ export function Transport() {
       </div>
     </section>
   );
+}
+
+function fmtFrame(n: number): string {
+  return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0";
 }
