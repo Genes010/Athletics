@@ -1,0 +1,26 @@
+appId: nl.manfred.camera-analyse
+productName: Manfred Camera Analyse
+directories:
+  buildResources: build
+  output: release
+files:
+  - out/**/*
+  - package.json
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Manfred Camera Analyse
+portable:
+  artifactName: ${productName}-${version}-portable.${ext}
