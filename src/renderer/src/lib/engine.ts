@@ -11,7 +11,7 @@ const videos = new Map<number, HTMLVideoElement>();
 const corrections = new Map<number, number>();
 
 /** Safari / iPad (alle iOS-browsers): zo min mogelijk aan de video's sleutelen. */
-const WEBKIT =
+export const WEBKIT =
   typeof navigator !== "undefined" &&
   /AppleWebKit/.test(navigator.userAgent) &&
   !/Chrome|Chromium|Edg|Electron/.test(navigator.userAgent);

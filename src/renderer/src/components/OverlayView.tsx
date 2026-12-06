@@ -3,6 +3,23 @@ import { cameraFrame, NO_ALIGN, useStore, type Blend, type Camera, type OverlayS
 import { nudgeAlign, nudgeSync, setAlign } from "../lib/actions";
 import { registerVideo, refreshVideos } from "../lib/engine";
 import { useSize } from "../lib/useSize";
+import { errorText, markLoaded, PRELOAD, recoverVideo, rememberTime } from "../lib/videoErrors";
+
+/** Zelfde herstel als in de camerategel, voor de video's in de overlap. */
+function recoveryProps(cam: Camera) {
+  return {
+    onLoadedMetadata: (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      markLoaded(e.currentTarget);
+      refreshVideos();
+    },
+    onTimeUpdate: (e: React.SyntheticEvent<HTMLVideoElement>) => rememberTime(e.currentTarget),
+    onSeeked: (e: React.SyntheticEvent<HTMLVideoElement>) => rememberTime(e.currentTarget),
+    onError: (e: React.SyntheticEvent<HTMLVideoElement>) => {
+      const v = e.currentTarget;
+      if (!recoverVideo(v)) useStore.getState().set({ status: `${cam.name} (${cam.fileName}): ${errorText(v)}.` });
+    },
+  };
+}
 
 const BLENDS: Array<{ id: Blend; label: string; title: string }> = [
   { id: "transparant", label: "Doorzichtig", title: "Camera B half doorzichtig over camera A" },
@@ -250,8 +267,8 @@ function OverlayStage(props: {
         </filter>
       </svg>
       <div className="ov-box" style={{ width: bw, height: bh }}>
-        <video ref={refA} src={camA.url} muted playsInline preload="auto" style={styleA} onLoadedMetadata={refreshVideos} />
-        <video ref={refB} src={camB.url} muted playsInline preload="auto" className="ov-b" style={styleB} onLoadedMetadata={refreshVideos} />
+        <video ref={refA} src={camA.url} muted playsInline preload={PRELOAD} style={styleA} {...recoveryProps(camA)} />
+        <video ref={refB} src={camB.url} muted playsInline preload={PRELOAD} className="ov-b" style={styleB} {...recoveryProps(camB)} />
         {ov.blend === "schuif" && <div className="wipe-line" style={{ left: `${ov.amount * 100}%` }} />}
       </div>
       <div className="frame-badge ov-badge-a">

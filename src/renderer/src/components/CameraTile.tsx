@@ -4,6 +4,7 @@ import { registerVideo, refreshVideos } from "../lib/engine";
 import { loadFiles, loadIntoSlot, nudgeSync, removeCamera } from "../lib/actions";
 import { DrawingShape } from "./Drawings";
 import { SoloControls } from "./SoloControls";
+import { errorText, markLoaded, PRELOAD, recoverVideo, rememberTime } from "../lib/videoErrors";
 import { soloToTimeline } from "../lib/solo";
 import { useSize } from "../lib/useSize";
 
@@ -265,10 +266,14 @@ export function CameraTile({ cam }: { cam: Camera }) {
               src={cam.url}
               muted
               playsInline
-              preload="auto"
+              preload={PRELOAD}
+              onTimeUpdate={(e) => rememberTime(e.currentTarget)}
+              onSeeked={(e) => rememberTime(e.currentTarget)}
               onLoadedMetadata={(e) => {
                 const v = e.currentTarget;
                 if (!Number.isFinite(v.duration)) return;
+                markLoaded(v);
+                if (cam.ready) return; // herladen na herstel: gegevens zijn al bekend
                 updateCamera(cam.index, {
                   ready: true,
                   duration: v.duration,
@@ -277,8 +282,18 @@ export function CameraTile({ cam }: { cam: Camera }) {
                 });
                 setTimeout(refreshVideos, 0);
               }}
-              onError={() => {
-                set({ status: `${cam.name}: video kan niet worden afgespeeld (${cam.fileName}). Mogelijk een niet-ondersteunde codec.` });
+              onError={(e) => {
+                const v = e.currentTarget;
+                const recovering = recoverVideo(v, () => {
+                  // Tweede poging: nieuwe blob-URL voor hetzelfde bestand.
+                  const c = useStore.getState().cameras[cam.index];
+                  if (!c.file) return null;
+                  const url = URL.createObjectURL(c.file);
+                  URL.revokeObjectURL(c.url);
+                  updateCamera(cam.index, { url });
+                  return url;
+                });
+                if (!recovering) set({ status: `${cam.name} (${cam.fileName}): ${errorText(v)}.` });
               }}
             />
             <svg viewBox={`0 0 ${cam.width} ${cam.height}`} className="overlay">
