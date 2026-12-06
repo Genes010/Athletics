@@ -49,7 +49,7 @@ export function Toolbar() {
           e.target.value = "";
         }}
       />
-      {used > 0 && (
+      {(
         <button
           className="add-cam"
           disabled={!freeSlot}

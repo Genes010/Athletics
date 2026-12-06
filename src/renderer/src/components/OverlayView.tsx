@@ -37,7 +37,12 @@ export function OverlayView() {
     return (
       <div className="overlay-empty">
         <p>Voor overlap zijn minimaal twee camera's met video nodig.</p>
-        <button onClick={() => set({ layout: "raster" })}>Terug naar raster</button>
+        <div className="row gap">
+          <button className="primary" onClick={() => document.querySelector<HTMLButtonElement>(".add-cam")?.click()}>
+            + Camera toevoegen
+          </button>
+          <button onClick={() => set({ layout: "raster" })}>Terug naar raster</button>
+        </div>
       </div>
     );
   }
