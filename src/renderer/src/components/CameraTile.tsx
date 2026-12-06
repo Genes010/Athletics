@@ -306,7 +306,7 @@ export function CameraTile({ cam }: { cam: Camera }) {
         )}
         {cam.ready && !isSolo && <FrameBadge cam={cam} />}
         {cam.detecting && <div className="detecting">{cam.detecting}</div>}
-        {cam.file && !cam.ready && <div className="detecting">Laden…</div>}
+        {cam.file && !cam.ready && <LoadingInfo video={videoRef} />}
       </div>
       {isSolo && <SoloControls cam={cam} />}
     </article>
@@ -369,4 +369,22 @@ async function snapshot(cam: Camera, video: HTMLVideoElement | null, box: HTMLDi
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }, "image/png");
+}
+
+/** "Laden…", en na 4 s wat de browser over de video meldt (diagnose op iPad). */
+function LoadingInfo({ video }: { video: React.RefObject<HTMLVideoElement> }) {
+  const [info, setInfo] = useState("");
+  useEffect(() => {
+    const id = setInterval(() => {
+      const v = video.current;
+      if (!v) return setInfo("geen video-element");
+      setInfo(`readyState ${v.readyState} · network ${v.networkState}${v.error ? ` · fout ${v.error.code}` : ""}`);
+    }, 4000);
+    return () => clearInterval(id);
+  }, [video]);
+  return (
+    <div className="detecting">
+      Laden…{info && <small style={{ display: "block", fontWeight: 400 }}>{info}</small>}
+    </div>
+  );
 }

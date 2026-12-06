@@ -50,8 +50,31 @@ function target(cam: Camera, t: number): { time: number; inRange: boolean } {
 function seek(index: number, el: HTMLVideoElement, time: number): void {
   // Kleine marge zodat we zeker in het juiste frame landen.
   const t = time + 0.0002;
+  // Nog niet geladen: Safari geeft dan een fout. Bewaren en uitvoeren zodra
+  // de video zijn gegevens heeft.
+  if (el.readyState === 0) {
+    if (!pendingSeek.has(index)) {
+      el.addEventListener(
+        "loadedmetadata",
+        () => {
+          const p = pendingSeek.get(index);
+          pendingSeek.delete(index);
+          if (p !== undefined) seek(index, el, p - 0.0002);
+        },
+        { once: true },
+      );
+    }
+    pendingSeek.set(index, t);
+    return;
+  }
   if (el.seeking) pendingSeek.set(index, t);
-  else if (Math.abs(el.currentTime - t) > 1e-4) el.currentTime = t;
+  else if (Math.abs(el.currentTime - t) > 1e-4) {
+    try {
+      el.currentTime = t;
+    } catch {
+      /* nog niet klaar; volgt bij loadedmetadata */
+    }
+  }
 }
 
 function syncPaused(): void {

@@ -21,7 +21,16 @@ export function startSolo(i: number): void {
   const el = getVideo(i);
   if (el && cam.ready) {
     el.pause();
-    el.currentTime = Math.max(0, Math.min(cam.duration - 0.001, s.time + cam.syncTime + 0.0002));
+    const t = Math.max(0, Math.min(cam.duration - 0.001, s.time + cam.syncTime + 0.0002));
+    const apply = () => {
+      try {
+        el.currentTime = t;
+      } catch {
+        /* Safari: nog niet klaar */
+      }
+    };
+    if (el.readyState > 0) apply();
+    else el.addEventListener("loadedmetadata", apply, { once: true });
   }
 }
 

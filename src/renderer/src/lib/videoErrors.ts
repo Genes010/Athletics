@@ -1,4 +1,4 @@
-import { refreshVideos, WEBKIT } from "./engine";
+import { refreshVideos } from "./engine";
 
 /**
  * Herstel van video-fouten. Op de iPad kan een video die eerst goed speelde
@@ -8,8 +8,11 @@ import { refreshVideos, WEBKIT } from "./engine";
  * pogingen een melding.
  */
 
-/** Op de iPad niet de hele video vooraf laden: spaart geheugen en decoders. */
-export const PRELOAD: "auto" | "metadata" = WEBKIT ? "metadata" : "auto";
+/**
+ * Altijd "auto": met "metadata" stelt Safari op iPad het laden uit tot er
+ * afgespeeld wordt, waardoor de video nooit "klaar" meldt en niet verschijnt.
+ */
+export const PRELOAD = "auto" as const;
 
 const loadedOnce = new WeakSet<HTMLVideoElement>();
 const lastTime = new WeakMap<HTMLVideoElement, number>();
