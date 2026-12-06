@@ -39,9 +39,10 @@ handmatig aan te passen. Frame 0 is het eerste beeld.
 - Frame-stappen (←/→, Shift = 10) volgen het frameraster van de camera in focus,
   of anders van de camera met de hoogste fps.
 - Snelheid 10%–200%, herhalen tussen begin en eind, **Δ-tijd** begin→eind.
-- Weergave: raster (alleen camera's met video, past zich aan 1–5 aan),
-  focus (1 groot + rest klein), enkel. Dubbelklik of 1–5. Extra camera
-  erbij met **+ Camera** in de werkbalk.
+- Weergave: **Raster** (alleen camera's met video, past zich aan 1–5 aan),
+  **Focus** (één camera groot met eigen afspeelbalk) en **Overlap**.
+  Dubbelklik of 1–5 voor focus, Esc terug. Extra camera erbij met
+  **+ Camera** in de werkbalk.
 - **Overlap**: twee camera's (A en B) over elkaar, synchroon. Blend-modi:
   *Doorzichtig*, *Rood / cyaan* (gelijk = grijs, verschil kleurt op),
   *Verschil*, *Oplichten* en *Schuif* (links A, rechts B). Sleep om B te
@@ -53,10 +54,9 @@ handmatig aan te passen. Frame 0 is het eerste beeld.
   pijl, cirkel, vrije lijn. Ctrl+Z = ongedaan.
 - **Per clip syncen**: in de kop van elke camera −1 / +1 frame, zonder dat de
   tijdlijn verspringt (ook in de overlap).
-- **Los afspelen**: in focus/enkel speel je de grote camera met eigen
-  bediening (play, frame-stappen, schuifbalk, snelheid) los van de rest af.
-  *Tijdlijn hierheen* zet alle camera's op dat moment; *Terug naar sync*
-  (of Esc) koppelt de camera weer.
+- **Focus**: de camera speelt los van de rest af met eigen bediening
+  (play, frame-stappen, schuifbalk, snelheid). Wissel je van camera of ga je
+  terug naar alle camera's, dan springen die naar het moment waar je was.
 - Markers (M) met naam en tijdsverschil; lijst via de knop *Markers*.
 - 📷 Snapshot: huidig frame + tekeningen als PNG op volle resolutie.
 - **Analyse opslaan/openen** (`.mca.json`): sync, fps, markers en tekeningen.
@@ -72,7 +72,7 @@ handmatig aan te passen. Frame 0 is het eerste beeld.
 | Home | naar syncpunt |
 | I / O | begin / eind zetten |
 | M | marker |
-| 1–5 / Esc | camera groot / terug naar raster |
+| 1–5 / Esc | camera in focus / terug naar raster |
 | V L A R C P | verschuiven, lijn, hoek, pijl, cirkel, pen |
 
 ## Ontwikkelen

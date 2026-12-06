@@ -14,7 +14,6 @@ const TOOLS: Array<{ id: Tool; label: string; key: string; title: string }> = [
 const LAYOUTS: Array<{ id: Layout; label: string }> = [
   { id: "raster", label: "Raster" },
   { id: "focus", label: "Focus" },
-  { id: "enkel", label: "Enkel" },
   { id: "overlap", label: "Overlap" },
 ];
 

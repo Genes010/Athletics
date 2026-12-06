@@ -3,8 +3,7 @@ import { getVideo } from "./engine";
 import { clampTime } from "./actions";
 
 /**
- * Los afspelen: één camera (in focus/enkel) met eigen bediening, los van de
- * tijdlijn. De andere camera's blijven staan waar ze waren.
+ * Focus: één camera met eigen bediening, los van de tijdlijn. De andere camera's blijven staan waar ze waren.
  */
 
 const get = () => useStore.getState();
@@ -15,7 +14,15 @@ function soloVideo(): HTMLVideoElement | undefined {
 }
 
 export function startSolo(i: number): void {
-  get().set({ playing: false, solo: i });
+  const s = get();
+  s.set({ playing: false, solo: i });
+  // Begin op het moment waar de tijdlijn staat.
+  const cam = s.cameras[i];
+  const el = getVideo(i);
+  if (el && cam.ready) {
+    el.pause();
+    el.currentTime = Math.max(0, Math.min(cam.duration - 0.001, s.time + cam.syncTime + 0.0002));
+  }
 }
 
 /** Terug naar de tijdlijn: de clip springt weer naar de positie van de tijdlijn. */
@@ -27,10 +34,11 @@ export function endSolo(): void {
 /** Zet de tijdlijn (en alle camera's) op het moment dat deze clip nu laat zien. */
 export function soloToTimeline(): void {
   const s = get();
+  if (s.solo === null) return;
   const el = soloVideo();
-  if (!el || s.solo === null) return;
-  el.pause();
   const cam = s.cameras[s.solo];
+  if (!el || !cam.ready) return s.set({ solo: null });
+  el.pause();
   s.set({ solo: null, time: clampTime(el.currentTime - cam.syncTime) });
 }
 

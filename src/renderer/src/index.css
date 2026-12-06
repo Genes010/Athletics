@@ -66,10 +66,7 @@ input[type="number"], input:not([type]) {
 @media (max-width: 1300px) {
   .layout-raster.n3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
 }
-.layout-focus { grid-template-columns: 1fr 260px; }
-.focus-main { min-height: 0; display: grid; }
-.focus-strip { display: grid; gap: 8px; grid-auto-rows: minmax(0, 1fr); min-height: 0; }
-.layout-enkel { grid-template-columns: 1fr; }
+.layout-focus { grid-template-columns: 1fr; }
 
 /* Camerategel */
 .tile { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
@@ -165,11 +162,6 @@ input[type="number"], input:not([type]) {
 .playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 4px #000; pointer-events: none; }
 .statusbar { position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%); background: #26302b; border: 1px solid var(--line2); padding: 7px 14px; border-radius: 8px; max-width: 80vw; cursor: pointer; box-shadow: 0 6px 24px #0008; }
 
-/* Kleine tegels in focusweergave: alleen het nodige in de kop */
-.focus-strip .tile-info,
-.focus-strip .tile-head .icon.optional { display: none; }
-.focus-strip .cam-name { width: 64px; }
-.focus-strip .frame-badge small { display: none; }
 
 /* Overlap: twee camera's over elkaar */
 .layout-overlap { grid-template-columns: 1fr; }
@@ -204,10 +196,6 @@ input[type="number"], input:not([type]) {
 .num { font-variant-numeric: tabular-nums; min-width: 38px; text-align: center; }
 
 /* Los afspelen */
-.solo-btn { padding: 2px 8px; font-size: 12px; margin-right: 6px; border-color: var(--orange); color: var(--orange); background: transparent; }
-.solo-btn.on { background: #3a2c17; color: var(--orange); border-color: var(--orange); }
-.solo-tag { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: var(--orange); color: #2a1a05; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 5px; pointer-events: none; }
-.tile:has(.solo-bar) { border-color: var(--orange); }
 .solo-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); background: #1d1a14; flex-wrap: wrap; }
 .solo-bar button { padding: 4px 10px; }
 .solo-bar .primary { background: var(--orange); border-color: var(--orange); color: #2a1a05; min-width: 44px; }

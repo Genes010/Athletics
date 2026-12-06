@@ -7,7 +7,7 @@ export const SPEED_OF_SOUND = 343; // m/s
 export type SyncMethod = "flits" | "klap" | "handmatig";
 export type FpsSource = "zoeken" | "auto" | "variabel" | "handmatig" | "onbekend";
 export type Tool = "pan" | "lijn" | "pijl" | "hoek" | "cirkel" | "pen";
-export type Layout = "raster" | "focus" | "enkel" | "overlap";
+export type Layout = "raster" | "focus" | "overlap";
 export type Blend = "transparant" | "kleur" | "verschil" | "oplichten" | "schuif";
 
 export interface OverlaySettings {
@@ -122,7 +122,7 @@ interface State {
   layout: Layout;
   overlay: OverlaySettings;
   focus: number;
-  /** Camera die los van de tijdlijn wordt afgespeeld (in focus/enkel), of null. */
+  /** Camera die in focus los van de tijdlijn wordt afgespeeld, of null. */
   solo: number | null;
   audioCam: number;
   tool: Tool;

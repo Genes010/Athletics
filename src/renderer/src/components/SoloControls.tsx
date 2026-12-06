@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { fmtTime, type Camera } from "../store";
 import { getVideo } from "../lib/engine";
-import { endSolo, soloRate, soloSeek, soloStep, soloToTimeline, soloToggle } from "../lib/solo";
+import { useStore } from "../store";
+import { soloRate, soloSeek, soloStep, soloToggle } from "../lib/solo";
 
 const SPEEDS = [0.1, 0.25, 0.5, 1, 2];
 
@@ -75,11 +76,11 @@ export function SoloControls({ cam }: { cam: Camera }) {
           </option>
         ))}
       </select>
-      <button onClick={soloToTimeline} title="Zet de tijdlijn en alle camera's op dit moment">
-        Tijdlijn hierheen
-      </button>
-      <button onClick={endSolo} title="Terug naar synchroon afspelen (Esc)">
-        Terug naar sync
+      <button
+        onClick={() => useStore.getState().set({ layout: "raster" })}
+        title="Terug naar alle camera's, op dit moment (Esc)"
+      >
+        ▦ Alle camera's
       </button>
     </div>
   );

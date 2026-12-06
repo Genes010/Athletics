@@ -19,7 +19,10 @@ const pendingSeek = new Map<number, number>();
 
 export function registerVideo(index: number, el: HTMLVideoElement | null): void {
   if (el) {
+    const fresh = videos.get(index) !== el;
     videos.set(index, el);
+    // Een nieuw video-element meteen naar het juiste moment zetten.
+    if (fresh) queueMicrotask(() => useStore.getState().playing || syncPaused());
     el.addEventListener("seeked", () => {
       const p = pendingSeek.get(index);
       if (p !== undefined) {

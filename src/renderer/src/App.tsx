@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useStore, type Tool } from "./store";
 import { initEngine } from "./lib/engine";
-import { endSolo, soloStep, soloToggle } from "./lib/solo";
+import { soloStep, soloToTimeline, soloToggle, startSolo } from "./lib/solo";
 import { addMarker, loadFiles, nudgeAlign, seekTo, setMarkerIn, setMarkerOut, stepFrames, togglePlay } from "./lib/actions";
 import { Toolbar } from "./components/Toolbar";
 import { CameraTile } from "./components/CameraTile";
@@ -22,11 +22,16 @@ export function App() {
 
   useEffect(() => initEngine(), []);
 
-  // Los afspelen stopt zodra je de focus verlaat of een andere camera kiest.
+  // Focus = één camera met eigen afspeelbalk (los van de tijdlijn). Bij
+  // verlaten of wisselen neemt de tijdlijn het moment over waar je was.
   const solo = useStore((s) => s.solo);
+  const focusReady = cameras[focus]?.ready;
   useEffect(() => {
-    if (solo !== null && !((layout === "focus" || layout === "enkel") && focus === solo)) endSolo();
-  }, [layout, focus, solo]);
+    const want = layout === "focus" && focusReady ? focus : null;
+    if (solo === want) return;
+    if (solo !== null) soloToTimeline();
+    if (want !== null) startSolo(want);
+  }, [layout, focus, solo, focusReady]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -47,7 +52,7 @@ export function App() {
           return;
         }
         if (e.key === "Escape") {
-          endSolo();
+          s.set({ layout: "raster" });
           return;
         }
       }
@@ -103,32 +108,22 @@ export function App() {
   // Alleen camera's met een video tonen; zonder video's één leeg vak om te beginnen.
   const used = cameras.filter((c) => c.file || c.fileName);
   const visible = used.length ? used : [cameras[0]];
-  const others = cameras.filter((c) => c.index !== focus && (c.file || c.fileName));
 
   return (
     <div className="app">
       <Toolbar />
       <div className={`workspace${syncOpen || markersOpen ? " with-side" : ""}`}>
         <main className={`cams layout-${layout} n${visible.length}`}>
-          {layout === "raster" && visible.map((c) => <CameraTile key={c.index} cam={c} />)}
-          {layout === "focus" && (
-            <>
-              <div className="focus-main">
-                <CameraTile cam={main} />
-              </div>
-              <div className="focus-strip">
-                {others.map((c) => (
-                  <CameraTile key={c.index} cam={c} />
-                ))}
-              </div>
-            </>
-          )}
-          {layout === "enkel" && <CameraTile cam={main} />}
+          {/* Eén lijst met vaste keys: bij wisselen raster/focus blijft de video
+              bestaan (geen herladen, positie blijft behouden). */}
+          {(layout === "raster" ? visible : layout === "focus" ? [main] : []).map((c) => (
+            <CameraTile key={c.index} cam={c} />
+          ))}
           {layout === "overlap" && <OverlayView />}
         </main>
         {syncOpen ? <SyncPanel /> : markersOpen ? <MarkerPanel /> : null}
       </div>
-      <Transport />
+      {layout !== "focus" && <Transport />}
       {status && (
         <div className="statusbar" onClick={() => useStore.getState().set({ status: "" })} title="Klik om te sluiten">
           {status}

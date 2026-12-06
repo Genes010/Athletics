@@ -4,7 +4,7 @@ import { registerVideo, refreshVideos } from "../lib/engine";
 import { loadFiles, loadIntoSlot, nudgeSync, removeCamera } from "../lib/actions";
 import { DrawingShape } from "./Drawings";
 import { SoloControls } from "./SoloControls";
-import { endSolo, startSolo } from "../lib/solo";
+import { soloToTimeline } from "../lib/solo";
 import { useSize } from "../lib/useSize";
 
 interface View {
@@ -36,7 +36,11 @@ export function CameraTile({ cam }: { cam: Camera }) {
 
   useEffect(() => {
     registerVideo(cam.index, videoRef.current);
-    return () => registerVideo(cam.index, null);
+    return () => {
+      // Verdwijnt de camera die in focus los speelt? Eerst zijn moment overnemen.
+      if (useStore.getState().solo === cam.index) soloToTimeline();
+      registerVideo(cam.index, null);
+    };
   }, [cam.index, cam.url]);
 
   // Nieuwe video → zoom resetten
@@ -141,7 +145,6 @@ export function CameraTile({ cam }: { cam: Camera }) {
   const shownDraft =
     draft?.kind === "hoek" && hover ? { ...draft, points: [...draft.points, hover] } : draft;
   const isFocus = layout !== "raster" && focus === cam.index;
-  const canSolo = (layout === "focus" || layout === "enkel") && isFocus;
 
   return (
     <article
@@ -168,15 +171,7 @@ export function CameraTile({ cam }: { cam: Camera }) {
         <span className="spacer" />
         {cam.ready && (
           <>
-            {canSolo && (
-              <button
-                className={`solo-btn${isSolo ? " on" : ""}`}
-                onClick={() => (isSolo ? endSolo() : startSolo(cam.index))}
-                title={isSolo ? "Terug naar synchroon afspelen" : "Deze camera los van de rest afspelen, met eigen bediening"}
-              >
-                {isSolo ? "✕ Los" : "▶ Los afspelen"}
-              </button>
-            )}
+            {!isSolo && (
             <span className="nudge" title="Sync van deze clip per frame bijstellen">
               <button onClick={() => nudgeSync(cam.index, -1, false)} title="Clip 1 frame terug: toont op hetzelfde moment het vorige beeld">
                 −1
@@ -186,6 +181,7 @@ export function CameraTile({ cam }: { cam: Camera }) {
                 +1
               </button>
             </span>
+            )}
             <button
               className={`icon${audioCam === cam.index ? " on" : ""}`}
               title="Geluid van deze camera"
@@ -294,7 +290,6 @@ export function CameraTile({ cam }: { cam: Camera }) {
           </div>
         )}
         {cam.ready && !isSolo && <FrameBadge cam={cam} />}
-        {isSolo && <div className="solo-tag">LOS — niet synchroon</div>}
         {cam.detecting && <div className="detecting">{cam.detecting}</div>}
         {cam.file && !cam.ready && <div className="detecting">Laden…</div>}
       </div>
