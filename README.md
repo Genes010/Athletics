@@ -35,10 +35,17 @@ handmatig aan te passen. Frame 0 is het eerste beeld.
 
 - Gezamenlijke tijdlijn (tijd in seconden t.o.v. het syncmoment) met per camera
   het beschikbare stuk opname, markers en begin/eind-bereik.
+- Frameteller aan het einde van de tijdlijn (frame 0 = begin tijdlijn).
 - Frame-stappen (←/→, Shift = 10) volgen het frameraster van de camera in focus,
   of anders van de camera met de hoogste fps.
 - Snelheid 10%–200%, herhalen tussen begin en eind, **Δ-tijd** begin→eind.
-- Weergave: raster (5), focus (1 groot + 4 klein), enkel. Dubbelklik of 1–5.
+- Weergave: raster (alleen camera's met video, past zich aan 1–5 aan),
+  focus (1 groot + rest klein), enkel. Dubbelklik of 1–5. Extra camera
+  erbij met **+ Camera** in de werkbalk.
+- **Overlap**: twee camera's (A en B) over elkaar, synchroon. Blend-modi:
+  *Doorzichtig*, *Rood / cyaan* (gelijk = grijs, verschil kleurt op),
+  *Verschil*, *Oplichten* en *Schuif* (links A, rechts B). Sleep om B te
+  verplaatsen en scroll om B te schalen, zodat de beelden op elkaar passen.
 - Zoomen (scrollen) en verschuiven per camera.
 - Tekenen: lijn (met hoek t.o.v. horizontaal), **hoek meten** (3 klikken),
   pijl, cirkel, vrije lijn. Ctrl+Z = ongedaan.

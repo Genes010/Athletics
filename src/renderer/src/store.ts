@@ -7,7 +7,19 @@ export const SPEED_OF_SOUND = 343; // m/s
 export type SyncMethod = "flits" | "klap" | "handmatig";
 export type FpsSource = "zoeken" | "auto" | "variabel" | "handmatig" | "onbekend";
 export type Tool = "pan" | "lijn" | "pijl" | "hoek" | "cirkel" | "pen";
-export type Layout = "raster" | "focus" | "enkel";
+export type Layout = "raster" | "focus" | "enkel" | "overlap";
+export type Blend = "transparant" | "kleur" | "verschil" | "oplichten" | "schuif";
+
+export interface OverlaySettings {
+  a: number; // onderste camera
+  b: number; // bovenste camera
+  blend: Blend;
+  amount: number; // 0..1: doorzichtigheid of schuifpositie
+  /** Verplaatsing (fractie van het beeld) en schaal van camera B om beelden te laten passen. */
+  dx: number;
+  dy: number;
+  scale: number;
+}
 
 export interface Pt {
   x: number; // in videopixels
@@ -100,6 +112,7 @@ interface State {
   loop: boolean;
   markers: Marker[];
   layout: Layout;
+  overlay: OverlaySettings;
   focus: number;
   audioCam: number;
   tool: Tool;
@@ -128,6 +141,7 @@ export const useStore = create<State>((set) => ({
   loop: false,
   markers: [],
   layout: "raster",
+  overlay: { a: 0, b: 1, blend: "transparant", amount: 0.5, dx: 0, dy: 0, scale: 1 },
   focus: 0,
   audioCam: 0,
   tool: "pan",

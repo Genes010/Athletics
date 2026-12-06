@@ -1,0 +1,221 @@
+import { useEffect, useRef } from "react";
+import { cameraFrame, useStore, type Blend, type Camera, type OverlaySettings } from "../store";
+import { registerVideo, refreshVideos } from "../lib/engine";
+import { useSize } from "../lib/useSize";
+
+const BLENDS: Array<{ id: Blend; label: string; title: string }> = [
+  { id: "transparant", label: "Doorzichtig", title: "Camera B half doorzichtig over camera A" },
+  { id: "kleur", label: "Rood / cyaan", title: "A in rood, B in cyaan: waar ze gelijk zijn wordt het grijs, verschillen kleuren op" },
+  { id: "verschil", label: "Verschil", title: "Alleen wat verschilt tussen A en B licht op" },
+  { id: "oplichten", label: "Oplichten", title: "Lichtste van beide beelden — goed bij donkere achtergrond" },
+  { id: "schuif", label: "Schuif", title: "Schuifbalk: links A, rechts B" },
+];
+
+/**
+ * Twee camera's over elkaar heen. De video-elementen worden hier zelf
+ * aangemaakt en bij de afspeelmotor aangemeld, zodat ze synchroon lopen.
+ */
+export function OverlayView() {
+  const cameras = useStore((s) => s.cameras);
+  const ov = useStore((s) => s.overlay);
+  const time = useStore((s) => s.time);
+  const set = useStore((s) => s.set);
+  const ready = cameras.filter((c) => c.ready);
+  const setOv = (patch: Partial<OverlaySettings>) => set({ overlay: { ...useStore.getState().overlay, ...patch } });
+
+  // Zorg dat A en B geldige, verschillende camera's met video zijn.
+  useEffect(() => {
+    if (ready.length < 2) return;
+    const ids = ready.map((c) => c.index);
+    let { a, b } = ov;
+    if (!ids.includes(a)) a = ids.find((i) => i !== b) ?? ids[0];
+    if (!ids.includes(b) || b === a) b = ids.find((i) => i !== a)!;
+    if (a !== ov.a || b !== ov.b) setOv({ a, b });
+  }, [ready.map((c) => c.index).join(","), ov.a, ov.b]);
+
+  if (ready.length < 2) {
+    return (
+      <div className="overlay-empty">
+        <p>Voor overlap zijn minimaal twee camera's met video nodig.</p>
+        <button onClick={() => set({ layout: "raster" })}>Terug naar raster</button>
+      </div>
+    );
+  }
+  const camA = cameras[ov.a];
+  const camB = cameras[ov.b];
+  if (!camA?.ready || !camB?.ready || ov.a === ov.b) return null;
+
+  return (
+    <section className="overlap">
+      <div className="overlap-bar">
+        <label>
+          <span className="swatch-dot a" /> A
+          <select value={ov.a} onChange={(e) => setOv({ a: Number(e.target.value) })}>
+            {ready.map((c) => (
+              <option key={c.index} value={c.index} disabled={c.index === ov.b}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="icon" title="A en B omwisselen" onClick={() => setOv({ a: ov.b, b: ov.a })}>
+          ⇄
+        </button>
+        <label>
+          <span className="swatch-dot b" /> B
+          <select value={ov.b} onChange={(e) => setOv({ b: Number(e.target.value) })}>
+            {ready.map((c) => (
+              <option key={c.index} value={c.index} disabled={c.index === ov.a}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="btn-group">
+          {BLENDS.map((m) => (
+            <button key={m.id} className={ov.blend === m.id ? "on" : ""} title={m.title} onClick={() => setOv({ blend: m.id })}>
+              {m.label}
+            </button>
+          ))}
+        </div>
+        {ov.blend !== "verschil" && (
+          <label className="amount">
+            {ov.blend === "schuif" ? "Positie" : "A"}
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={ov.amount}
+              onChange={(e) => setOv({ amount: Number(e.target.value) })}
+            />
+            {ov.blend === "schuif" ? "" : "B"}
+          </label>
+        )}
+        <span className="spacer" />
+        {(ov.dx !== 0 || ov.dy !== 0 || ov.scale !== 1) && (
+          <button onClick={() => setOv({ dx: 0, dy: 0, scale: 1 })} title="Verschuiving en schaal van B terugzetten">
+            B uitlijnen resetten
+          </button>
+        )}
+      </div>
+      <OverlayStage camA={camA} camB={camB} ov={ov} setOv={setOv} time={time} />
+    </section>
+  );
+}
+
+function OverlayStage(props: {
+  camA: Camera;
+  camB: Camera;
+  ov: OverlaySettings;
+  setOv: (p: Partial<OverlaySettings>) => void;
+  time: number;
+}) {
+  const { camA, camB, ov, setOv, time } = props;
+  const [stageRef, stage] = useSize<HTMLDivElement>();
+  const refA = useRef<HTMLVideoElement>(null);
+  const refB = useRef<HTMLVideoElement>(null);
+  const drag = useRef<{ x: number; y: number; dx: number; dy: number; mode: "b" | "wipe" } | null>(null);
+
+  useEffect(() => {
+    registerVideo(camA.index, refA.current);
+    registerVideo(camB.index, refB.current);
+    refreshVideos();
+    return () => {
+      registerVideo(camA.index, null);
+      registerVideo(camB.index, null);
+    };
+  }, [camA.index, camB.index, camA.url, camB.url]);
+
+  // Vak met de beeldverhouding van camera A
+  const ar = camA.width / camA.height;
+  let bw = stage.width;
+  let bh = bw / ar;
+  if (bh > stage.height) {
+    bh = stage.height;
+    bw = bh * ar;
+  }
+
+  const styleB: React.CSSProperties = {
+    transform: `translate(${ov.dx * 100}%, ${ov.dy * 100}%) scale(${ov.scale})`,
+  };
+  const styleA: React.CSSProperties = {};
+  switch (ov.blend) {
+    case "transparant":
+      styleB.opacity = ov.amount;
+      break;
+    case "kleur":
+      styleA.filter = "url(#tint-red)";
+      styleB.filter = "url(#tint-cyan)";
+      styleB.mixBlendMode = "screen";
+      // Schuif bepaalt de verhouding: helderheid van A vs B
+      styleA.opacity = Math.min(1, 2 * (1 - ov.amount));
+      styleB.opacity = Math.min(1, 2 * ov.amount);
+      break;
+    case "verschil":
+      styleB.mixBlendMode = "difference";
+      break;
+    case "oplichten":
+      styleB.mixBlendMode = "lighten";
+      styleA.opacity = Math.min(1, 2 * (1 - ov.amount));
+      styleB.opacity = Math.min(1, 2 * ov.amount);
+      break;
+    case "schuif":
+      styleB.clipPath = `inset(0 0 0 ${ov.amount * 100}%)`;
+      break;
+  }
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    (e.target as Element).setPointerCapture(e.pointerId);
+    drag.current = { x: e.clientX, y: e.clientY, dx: ov.dx, dy: ov.dy, mode: ov.blend === "schuif" && !e.shiftKey ? "wipe" : "b" };
+    if (drag.current.mode === "wipe") moveWipe(e.clientX);
+  };
+  const moveWipe = (clientX: number) => {
+    const r = stageRef.current!.querySelector(".ov-box")!.getBoundingClientRect();
+    setOv({ amount: Math.max(0, Math.min(1, (clientX - r.left) / r.width)) });
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    if (d.mode === "wipe") return moveWipe(e.clientX);
+    setOv({ dx: d.dx + (e.clientX - d.x) / bw, dy: d.dy + (e.clientY - d.y) / bh });
+  };
+  const onWheel = (e: React.WheelEvent) => {
+    setOv({ scale: Math.max(0.2, Math.min(5, ov.scale * Math.exp(-e.deltaY * 0.001))) });
+  };
+
+  return (
+    <div
+      ref={stageRef}
+      className="overlap-stage"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={() => (drag.current = null)}
+      onWheel={onWheel}
+    >
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
+        <filter id="tint-red" colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values="0.3 0.59 0.11 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" />
+        </filter>
+        <filter id="tint-cyan" colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values="0 0 0 0 0  0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0 0 0 1 0" />
+        </filter>
+      </svg>
+      <div className="ov-box" style={{ width: bw, height: bh }}>
+        <video ref={refA} src={camA.url} muted playsInline preload="auto" style={styleA} onLoadedMetadata={refreshVideos} />
+        <video ref={refB} src={camB.url} muted playsInline preload="auto" className="ov-b" style={styleB} onLoadedMetadata={refreshVideos} />
+        {ov.blend === "schuif" && <div className="wipe-line" style={{ left: `${ov.amount * 100}%` }} />}
+      </div>
+      <div className="frame-badge ov-badge-a">
+        A · {camA.name} · F {cameraFrame(camA, time)}
+      </div>
+      <div className="frame-badge ov-badge-b">
+        B · {camB.name} · F {cameraFrame(camB, time)}
+      </div>
+      <div className="ov-hint">
+        {ov.blend === "schuif" ? "Sleep om te schuiven · Shift+slepen verplaatst B" : "Sleep om B te verplaatsen"} · scroll schaalt B
+      </div>
+    </div>
+  );
+}

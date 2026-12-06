@@ -7,6 +7,7 @@ import { CameraTile } from "./components/CameraTile";
 import { Transport } from "./components/Transport";
 import { SyncPanel } from "./components/SyncPanel";
 import { MarkerPanel } from "./components/MarkerPanel";
+import { OverlayView } from "./components/OverlayView";
 
 const TOOL_KEYS: Record<string, Tool> = { v: "pan", l: "lijn", a: "hoek", r: "pijl", c: "cirkel", p: "pen" };
 
@@ -92,6 +93,7 @@ export function App() {
             </>
           )}
           {layout === "enkel" && <CameraTile cam={main} />}
+          {layout === "overlap" && <OverlayView />}
         </main>
         {syncOpen ? <SyncPanel /> : <MarkerPanel />}
       </div>

@@ -1,6 +1,6 @@
 import { useRef } from "react";
-import { DRAW_COLORS, useStore, type Layout, type Tool } from "../store";
-import { loadFiles, openSession, saveSession } from "../lib/actions";
+import { CAMERA_COUNT, DRAW_COLORS, useStore, type Layout, type Tool } from "../store";
+import { loadFiles, loadIntoSlot, openSession, saveSession } from "../lib/actions";
 
 const TOOLS: Array<{ id: Tool; label: string; key: string; title: string }> = [
   { id: "pan", label: "✋", key: "V", title: "Verschuiven / zoomen (V) — scroll om te zoomen" },
@@ -15,6 +15,7 @@ const LAYOUTS: Array<{ id: Layout; label: string }> = [
   { id: "raster", label: "Raster" },
   { id: "focus", label: "Focus" },
   { id: "enkel", label: "Enkel" },
+  { id: "overlap", label: "Overlap" },
 ];
 
 export function Toolbar() {
@@ -24,6 +25,10 @@ export function Toolbar() {
   const syncOpen = useStore((s) => s.syncOpen);
   const set = useStore((s) => s.set);
   const fileRef = useRef<HTMLInputElement>(null);
+  const addRef = useRef<HTMLInputElement>(null);
+  const cameras = useStore((s) => s.cameras);
+  const used = cameras.filter((c) => c.file || c.fileName).length;
+  const freeSlot = cameras.find((c) => !c.file && !c.fileName);
 
   return (
     <header className="toolbar">
@@ -39,6 +44,29 @@ export function Toolbar() {
         hidden
         onChange={(e) => {
           if (e.target.files?.length) loadFiles(Array.from(e.target.files));
+          e.target.value = "";
+        }}
+      />
+      {used > 0 && (
+        <button
+          className="add-cam"
+          disabled={!freeSlot}
+          title={freeSlot ? "Nog een camera toevoegen" : `Maximaal ${CAMERA_COUNT} camera's`}
+          onClick={() => addRef.current?.click()}
+        >
+          + Camera <span className="muted">{used}/{CAMERA_COUNT}</span>
+        </button>
+      )}
+      <input
+        ref={addRef}
+        type="file"
+        accept="video/*,.mp4,.mov,.m4v,.webm,.mkv"
+        multiple
+        hidden
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          if (files.length === 1 && freeSlot) loadIntoSlot(freeSlot.index, files[0]);
+          else if (files.length) loadFiles(files);
           e.target.value = "";
         }}
       />
