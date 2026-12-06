@@ -3,6 +3,8 @@ import { cameraFrame, uid, useStore, type Camera, type Drawing, type Pt } from "
 import { registerVideo, refreshVideos } from "../lib/engine";
 import { loadFiles, loadIntoSlot, nudgeSync, removeCamera } from "../lib/actions";
 import { DrawingShape } from "./Drawings";
+import { SoloControls } from "./SoloControls";
+import { endSolo, startSolo } from "../lib/solo";
 import { useSize } from "../lib/useSize";
 
 interface View {
@@ -12,7 +14,7 @@ interface View {
 }
 
 export function CameraTile({ cam }: { cam: Camera }) {
-  const time = useStore((s) => s.time);
+  const solo = useStore((s) => s.solo);
   const tool = useStore((s) => s.tool);
   const color = useStore((s) => s.color);
   const audioCam = useStore((s) => s.audioCam);
@@ -134,13 +136,12 @@ export function CameraTile({ cam }: { cam: Camera }) {
     if (f) loadIntoSlot(cam.index, f);
   };
 
-  const frame = cameraFrame(cam, time);
-  const videoTime = time + cam.syncTime;
-  const outOfRange = cam.ready && (videoTime < 0 || videoTime >= cam.duration);
+  const isSolo = solo === cam.index;
   const scale = cam.width / 1280;
   const shownDraft =
     draft?.kind === "hoek" && hover ? { ...draft, points: [...draft.points, hover] } : draft;
   const isFocus = layout !== "raster" && focus === cam.index;
+  const canSolo = (layout === "focus" || layout === "enkel") && isFocus;
 
   return (
     <article
@@ -167,6 +168,15 @@ export function CameraTile({ cam }: { cam: Camera }) {
         <span className="spacer" />
         {cam.ready && (
           <>
+            {canSolo && (
+              <button
+                className={`solo-btn${isSolo ? " on" : ""}`}
+                onClick={() => (isSolo ? endSolo() : startSolo(cam.index))}
+                title={isSolo ? "Terug naar synchroon afspelen" : "Deze camera los van de rest afspelen, met eigen bediening"}
+              >
+                {isSolo ? "✕ Los" : "▶ Los afspelen"}
+              </button>
+            )}
             <span className="nudge" title="Sync van deze clip per frame bijstellen">
               <button onClick={() => nudgeSync(cam.index, -1, false)} title="Clip 1 frame terug: toont op hetzelfde moment het vorige beeld">
                 −1
@@ -283,17 +293,32 @@ export function CameraTile({ cam }: { cam: Camera }) {
             </svg>
           </div>
         )}
-        {cam.ready && (
-          <div className="frame-badge">
-            F {frame}
-            <small>{videoTime.toFixed(3)}s</small>
-          </div>
-        )}
-        {outOfRange && <div className="out-of-range">Buiten opname</div>}
+        {cam.ready && !isSolo && <FrameBadge cam={cam} />}
+        {isSolo && <div className="solo-tag">LOS — niet synchroon</div>}
         {cam.detecting && <div className="detecting">{cam.detecting}</div>}
         {cam.file && !cam.ready && <div className="detecting">Laden…</div>}
       </div>
+      {isSolo && <SoloControls cam={cam} />}
     </article>
+  );
+}
+
+/**
+ * Framenummer van deze camera. Apart onderdeel zodat tijdens afspelen alleen
+ * dit label per frame wordt bijgewerkt en niet de hele tegel (scheelt veel op iPad).
+ */
+function FrameBadge({ cam }: { cam: Camera }) {
+  const time = useStore((s) => s.time);
+  const videoTime = time + cam.syncTime;
+  const outOfRange = videoTime < 0 || videoTime >= cam.duration;
+  return (
+    <>
+      <div className="frame-badge">
+        F {cameraFrame(cam, time)}
+        <small>{videoTime.toFixed(3)}s</small>
+      </div>
+      {outOfRange && <div className="out-of-range">Buiten opname</div>}
+    </>
   );
 }
 

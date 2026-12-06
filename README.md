@@ -53,6 +53,10 @@ handmatig aan te passen. Frame 0 is het eerste beeld.
   pijl, cirkel, vrije lijn. Ctrl+Z = ongedaan.
 - **Per clip syncen**: in de kop van elke camera −1 / +1 frame, zonder dat de
   tijdlijn verspringt (ook in de overlap).
+- **Los afspelen**: in focus/enkel speel je de grote camera met eigen
+  bediening (play, frame-stappen, schuifbalk, snelheid) los van de rest af.
+  *Tijdlijn hierheen* zet alle camera's op dat moment; *Terug naar sync*
+  (of Esc) koppelt de camera weer.
 - Markers (M) met naam en tijdsverschil; lijst via de knop *Markers*.
 - 📷 Snapshot: huidig frame + tekeningen als PNG op volle resolutie.
 - **Analyse opslaan/openen** (`.mca.json`): sync, fps, markers en tekeningen.
@@ -95,7 +99,9 @@ npm run build:win  # installer + portable in release/ (op Windows uitvoeren)
 Bij elke push bouwt GitHub Actions automatisch de Windows-installer en
 portable .exe (tab *Actions* → laatste run → *Artifacts*).
 
-Zwart beeld of haperende video op een oudere laptop? Start de app met
+Op iPad/Safari stelt de app de afspeelsnelheid niet bij (Safari hapert
+daarvan); camera's die te ver achterlopen worden teruggezet. Zwart beeld of
+haperende video op een oudere laptop? Start de app met
 `--no-gpu`.
 
 ## Techniek

@@ -8,6 +8,13 @@ import { timelineBounds, useStore, type Camera } from "../store";
  */
 
 const videos = new Map<number, HTMLVideoElement>();
+const corrections = new Map<number, number>();
+
+/** Safari / iPad (alle iOS-browsers): zo min mogelijk aan de video's sleutelen. */
+const WEBKIT =
+  typeof navigator !== "undefined" &&
+  /AppleWebKit/.test(navigator.userAgent) &&
+  !/Chrome|Chromium|Edg|Electron/.test(navigator.userAgent);
 const pendingSeek = new Map<number, number>();
 
 export function registerVideo(index: number, el: HTMLVideoElement | null): void {
@@ -45,10 +52,10 @@ function seek(index: number, el: HTMLVideoElement, time: number): void {
 }
 
 function syncPaused(): void {
-  const { cameras, time } = useStore.getState();
+  const { cameras, time, solo } = useStore.getState();
   for (const cam of cameras) {
     const el = videos.get(cam.index);
-    if (!el || !cam.ready) continue;
+    if (!el || !cam.ready || cam.index === solo) continue;
     if (!el.paused) el.pause();
     seek(cam.index, el, target(cam, time).time);
   }
@@ -70,7 +77,7 @@ function tick(now: number): void {
       s.setTime(t);
       for (const cam of s.cameras) {
         const el = videos.get(cam.index);
-        if (el && cam.ready) seek(cam.index, el, target(cam, t).time);
+        if (el && cam.ready && cam.index !== s.solo) seek(cam.index, el, target(cam, t).time);
       }
     } else {
       s.set({ playing: false, time: stop });
@@ -82,7 +89,7 @@ function tick(now: number): void {
 
   for (const cam of s.cameras) {
     const el = videos.get(cam.index);
-    if (!el || !cam.ready) continue;
+    if (!el || !cam.ready || cam.index === s.solo) continue;
     const { time, inRange } = target(cam, t);
     if (!inRange) {
       if (!el.paused) el.pause();
@@ -90,11 +97,21 @@ function tick(now: number): void {
       continue;
     }
     const err = el.currentTime - time;
-    if (Math.abs(err) > 0.25 || (el.paused && Math.abs(err) > 0.02)) {
+    if (Math.abs(err) > (WEBKIT ? 0.3 : 0.25) || (el.paused && Math.abs(err) > 0.02)) {
       seek(cam.index, el, time);
     }
-    const rate = s.speed * Math.min(1.1, Math.max(0.9, 1 - err * 1.5));
-    if (Math.abs(el.playbackRate - rate) > 0.002) el.playbackRate = Math.max(0.0625, rate);
+    // Snelheid alleen in vaste stappen bijstellen, en pas buiten een marge van
+    // 40 ms: elke wijziging kost de browser moeite (Safari/iPad hapert ervan).
+    let factor = 1;
+    if (!WEBKIT) {
+      const prev = corrections.get(cam.index) ?? 1;
+      if (Math.abs(err) < 0.015) factor = 1;
+      else if (Math.abs(err) > 0.04) factor = err > 0 ? 0.95 : 1.05;
+      else factor = prev; // binnen de marge: niets veranderen
+      corrections.set(cam.index, factor);
+    }
+    const rate = Math.max(0.0625, s.speed * factor);
+    if (Math.abs(el.playbackRate - rate) > 0.001) el.playbackRate = rate;
     if (el.paused && !el.seeking) void el.play().catch(() => {});
   }
   raf = requestAnimationFrame(tick);
@@ -115,10 +132,10 @@ function startPlayback(): void {
 }
 
 function applyAudio(): void {
-  const { cameras, audioCam, speed } = useStore.getState();
+  const { cameras, audioCam, speed, solo } = useStore.getState();
   for (const cam of cameras) {
     const el = videos.get(cam.index);
-    if (!el) continue;
+    if (!el || cam.index === solo) continue;
     el.muted = cam.index !== audioCam || speed < 0.25;
   }
 }
@@ -131,6 +148,7 @@ export function initEngine(): () => void {
       syncPaused();
     }
     if (!s.playing && (s.time !== prev.time || s.cameras !== prev.cameras)) syncPaused();
+    if (s.solo !== prev.solo && !s.playing) syncPaused();
     if (s.audioCam !== prev.audioCam || s.speed !== prev.speed || s.cameras !== prev.cameras) {
       applyAudio();
     }

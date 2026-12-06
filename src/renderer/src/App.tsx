@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useStore, type Tool } from "./store";
 import { initEngine } from "./lib/engine";
+import { endSolo, soloStep, soloToggle } from "./lib/solo";
 import { addMarker, loadFiles, nudgeAlign, seekTo, setMarkerIn, setMarkerOut, stepFrames, togglePlay } from "./lib/actions";
 import { Toolbar } from "./components/Toolbar";
 import { CameraTile } from "./components/CameraTile";
@@ -21,12 +22,35 @@ export function App() {
 
   useEffect(() => initEngine(), []);
 
+  // Los afspelen stopt zodra je de focus verlaat of een andere camera kiest.
+  const solo = useStore((s) => s.solo);
+  useEffect(() => {
+    if (solo !== null && !((layout === "focus" || layout === "enkel") && focus === solo)) endSolo();
+  }, [layout, focus, solo]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t.closest("input:not([type=range]):not([type=checkbox]):not([type=radio]), textarea, select")) return;
       const s = useStore.getState();
       const k = e.key.toLowerCase();
+      // Los afspelen: spatie, pijltjes en Esc bedienen de losse camera.
+      if (s.solo !== null) {
+        if (e.code === "Space") {
+          e.preventDefault();
+          if (!e.repeat) soloToggle();
+          return;
+        }
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          soloStep((e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 10 : 1));
+          return;
+        }
+        if (e.key === "Escape") {
+          endSolo();
+          return;
+        }
+      }
       if (e.code === "Space") {
         e.preventDefault();
         if (!e.repeat) togglePlay();

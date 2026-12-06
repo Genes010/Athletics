@@ -122,6 +122,8 @@ interface State {
   layout: Layout;
   overlay: OverlaySettings;
   focus: number;
+  /** Camera die los van de tijdlijn wordt afgespeeld (in focus/enkel), of null. */
+  solo: number | null;
   audioCam: number;
   tool: Tool;
   color: string;
@@ -152,6 +154,7 @@ export const useStore = create<State>((set) => ({
   layout: "raster",
   overlay: { a: 0, b: 1, blend: "transparant", amount: 0.5, move: "b" },
   focus: 0,
+  solo: null,
   audioCam: 0,
   tool: "pan",
   color: COLORS[0],

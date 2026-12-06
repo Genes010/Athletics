@@ -202,3 +202,17 @@ input[type="number"], input:not([type]) {
 .group-label { color: var(--muted); margin-left: 8px; font-size: 12px; }
 .arrows { display: flex; gap: 2px; }
 .num { font-variant-numeric: tabular-nums; min-width: 38px; text-align: center; }
+
+/* Los afspelen */
+.solo-btn { padding: 2px 8px; font-size: 12px; margin-right: 6px; border-color: var(--orange); color: var(--orange); background: transparent; }
+.solo-btn.on { background: #3a2c17; color: var(--orange); border-color: var(--orange); }
+.solo-tag { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: var(--orange); color: #2a1a05; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 5px; pointer-events: none; }
+.tile:has(.solo-bar) { border-color: var(--orange); }
+.solo-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); background: #1d1a14; flex-wrap: wrap; }
+.solo-bar button { padding: 4px 10px; }
+.solo-bar .primary { background: var(--orange); border-color: var(--orange); color: #2a1a05; min-width: 44px; }
+.solo-bar select { background: #101513; border: 1px solid var(--line2); border-radius: 6px; padding: 4px; }
+.solo-track { position: relative; flex: 1; min-width: 160px; height: 26px; background: #0f1312; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; touch-action: none; overflow: hidden; }
+.solo-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #ffbf7833; border-right: 2px solid var(--orange); pointer-events: none; }
+.solo-frame { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); line-height: 1.15; min-width: 110px; }
+.solo-frame strong { color: var(--orange); font-size: 15px; }

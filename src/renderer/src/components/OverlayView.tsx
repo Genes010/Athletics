@@ -19,7 +19,6 @@ const BLENDS: Array<{ id: Blend; label: string; title: string }> = [
 export function OverlayView() {
   const cameras = useStore((s) => s.cameras);
   const ov = useStore((s) => s.overlay);
-  const time = useStore((s) => s.time);
   const set = useStore((s) => s.set);
   const ready = cameras.filter((c) => c.ready);
   const setOv = (patch: Partial<OverlaySettings>) => set({ overlay: { ...useStore.getState().overlay, ...patch } });
@@ -137,7 +136,7 @@ export function OverlayView() {
           </button>
         )}
       </div>
-      <OverlayStage camA={camA} camB={camB} ov={ov} setOv={setOv} time={time} />
+      <OverlayStage camA={camA} camB={camB} ov={ov} setOv={setOv} />
     </section>
   );
 }
@@ -147,9 +146,8 @@ function OverlayStage(props: {
   camB: Camera;
   ov: OverlaySettings;
   setOv: (p: Partial<OverlaySettings>) => void;
-  time: number;
 }) {
-  const { camA, camB, ov, setOv, time } = props;
+  const { camA, camB, ov, setOv } = props;
   const [stageRef, stage] = useSize<HTMLDivElement>();
   const refA = useRef<HTMLVideoElement>(null);
   const refB = useRef<HTMLVideoElement>(null);
@@ -252,14 +250,20 @@ function OverlayStage(props: {
         {ov.blend === "schuif" && <div className="wipe-line" style={{ left: `${ov.amount * 100}%` }} />}
       </div>
       <div className="frame-badge ov-badge-a">
-        A · {camA.name} · F {cameraFrame(camA, time)}
+        A · {camA.name} · F <LiveFrame cam={camA} />
       </div>
       <div className="frame-badge ov-badge-b">
-        B · {camB.name} · F {cameraFrame(camB, time)}
+        B · {camB.name} · F <LiveFrame cam={camB} />
       </div>
       <div className="ov-hint">
         {ov.blend === "schuif" ? `Sleep om te schuiven · Shift+slepen verplaatst ${ov.move.toUpperCase()}` : `Sleep om ${ov.move.toUpperCase()} te verplaatsen`} · scroll = grootte · Alt+pijltjes = per pixel
       </div>
     </div>
   );
+}
+
+/** Alleen dit getal volgt de tijd, zodat de video's niet elk frame opnieuw worden opgebouwd. */
+function LiveFrame({ cam }: { cam: Camera }) {
+  const time = useStore((s) => s.time);
+  return <>{cameraFrame(cam, time)}</>;
 }
