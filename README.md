@@ -75,6 +75,13 @@ npm run dev        # desktop-app met hot-reload
 npm run web        # zelfde app in de browser (Chrome) op http://localhost:5173
 ```
 
+## Browserversie (GitHub Pages)
+
+Bij elke push zet GitHub Actions de browserversie op
+**https://genes010.github.io/Athletics/** (eenmalig aanzetten: Settings →
+Pages → Source: *GitHub Actions*). Werkt in Chrome en Edge; video's blijven
+op de eigen computer.
+
 ## .exe bouwen
 
 ```bash
